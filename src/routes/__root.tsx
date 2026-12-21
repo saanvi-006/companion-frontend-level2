@@ -81,11 +81,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "Study Companion" },
+      { name: "description", content: "A calm study workspace for learning from your sources and remembering what matters." },
+      { property: "og:title", content: "Study Companion" },
+      { property: "og:description", content: "A calm study workspace for learning from your sources and remembering what matters." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
@@ -94,6 +93,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         rel: "stylesheet",
         href: appCss,
+      },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@400;500;600;700&display=swap",
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
@@ -106,8 +111,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(() => { try { const p = JSON.parse(localStorage.getItem("sc_preferences") || "{}"); const r = document.documentElement; r.dataset.theme = p.theme === "dark" ? "dark" : "light"; r.dataset.fontFamily = ["system", "lexend", "atkinson"].includes(p.font_family) ? p.font_family : "system"; r.dataset.fontSize = ["sm", "md", "lg"].includes(p.font_size) ? p.font_size : "md"; r.dataset.lineSpacing = ["normal", "relaxed", "loose"].includes(p.line_spacing) ? p.line_spacing : "normal"; r.dataset.reduceMotion = String(p.reduce_motion === true); } catch { document.documentElement.dataset.theme = "light"; } })();`,
+          }}
+        />
         <HeadContent />
       </head>
       <body>
