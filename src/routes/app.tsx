@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { BookOpen, Check, Moon, Sun, LogOut } from "lucide-react";
 
 import { Label } from "@/components/ui/label";
@@ -32,6 +32,10 @@ import {
 } from "@/lib/preferences";
 
 export const Route = createFileRoute("/app")({
+  ssr: false,
+  beforeLoad: () => {
+    if (!getStoredToken()) throw redirect({ to: "/" });
+  },
   head: () => ({
     meta: [
       { title: "Your study space — Study Companion" },

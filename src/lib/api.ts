@@ -174,10 +174,14 @@ export function getStoredToken(): string | null {
 
 export function getTokenExpiresAt(): number | null {
   if (typeof window === "undefined") return null;
-  const value = window.localStorage.getItem(TOKEN_EXPIRY_KEY);
-  if (!value) return null;
-  const expiry = Number(value);
-  return Number.isFinite(expiry) && expiry > 0 ? expiry : null;
+  try {
+    const value = window.localStorage.getItem(TOKEN_EXPIRY_KEY);
+    if (!value) return null;
+    const expiry = Number(value);
+    return Number.isFinite(expiry) && expiry > 0 ? expiry : null;
+  } catch {
+    return null;
+  }
 }
 
 export function clearAuthSession(): void {

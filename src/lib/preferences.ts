@@ -47,11 +47,11 @@ export function applyPreferences(preferences: Preferences): void {
   if (typeof window === "undefined") return;
   const normalized = normalizePreferences(preferences);
   const root = window.document.documentElement;
-  root.dataset.theme = normalized.theme;
-  root.dataset.fontFamily = normalized.font_family;
-  root.dataset.fontSize = normalized.font_size;
-  root.dataset.lineSpacing = normalized.line_spacing;
-  root.dataset.reduceMotion = String(normalized.reduce_motion);
+  root.dataset["theme"] = normalized.theme;
+  root.dataset["fontFamily"] = normalized.font_family;
+  root.dataset["fontSize"] = normalized.font_size;
+  root.dataset["lineSpacing"] = normalized.line_spacing;
+  root.dataset["reduceMotion"] = String(normalized.reduce_motion);
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
   } catch {
