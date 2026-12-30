@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUp, CheckSquare, Layers3, SquarePen } from "lucide-react";
+import { ArrowUp, CheckSquare, FileText, Layers3, SquarePen } from "lucide-react";
 import {
   ApiError,
   getConversation,
@@ -9,11 +9,14 @@ import {
   setMode,
   type Artifact,
   type ChatMode,
+  type Citation,
   type Conversation,
   type ConversationDetail,
   type Source,
 } from "@/lib/api";
 import { readChatDraft, saveChatDraft } from "@/lib/study-storage";
+import { ChunkViewer } from "./ChunkViewer";
+import { Citations } from "./Citations";
 import { Downloads } from "./Downloads";
 import { Markdown } from "./Markdown";
 import { ModeSwitch } from "./ModeSwitch";
@@ -25,12 +28,22 @@ const message = (e: unknown) =>
 interface Props {
   id: string;
   source: Source | undefined;
+  linkedSources: Source[];
   menuButton?: ReactNode;
   onChanged: (c: Partial<Conversation>) => void;
+  onSourceUpdated?: (s: Source) => void;
   onNewChat: () => void;
 }
 
-export function Chat({ id, source, menuButton, onChanged, onNewChat }: Props) {
+export function Chat({
+  id,
+  source,
+  linkedSources,
+  menuButton,
+  onChanged,
+  onSourceUpdated,
+  onNewChat,
+}: Props) {
   const [chat, setChat] = useState<ConversationDetail | null>(null);
   const [draft, setDraft] = useState(() => readChatDraft(id));
   const [pending, setPending] = useState("");
@@ -39,8 +52,14 @@ export function Chat({ id, source, menuButton, onChanged, onNewChat }: Props) {
   const [fallback, setFallback] = useState(false);
   const [artifact, setArtifact] = useState<Artifact | null>(null);
   const [panel, setPanel] = useState(false);
+  const [docsOpen, setDocsOpen] = useState(false);
+  const [chunkTarget, setChunkTarget] = useState<{
+    sourceId: string;
+    citation?: Citation | null;
+  } | null>(null);
   const [picked, setPicked] = useState<string[] | null>(null);
   const end = useRef<HTMLDivElement>(null);
+  const docsMenuRef = useRef<HTMLDivElement>(null);
   const busy = working !== "";
 
   const load = useCallback(() => {
@@ -57,6 +76,22 @@ export function Chat({ id, source, menuButton, onChanged, onNewChat }: Props) {
     end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [chat?.messages.length, working]);
 
+  useEffect(() => {
+    if (!docsOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!docsMenuRef.current?.contains(event.target as Node)) setDocsOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDocsOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [docsOpen]);
+
   async function run(label: string, task: () => Promise<void>) {
     setWorking(label);
     setError("");
@@ -72,19 +107,23 @@ export function Chat({ id, source, menuButton, onChanged, onNewChat }: Props) {
   function send(text = draft) {
     const content = text.trim();
     if (!chat || !content || busy) return;
-    // Show the message at once; put it back in the box if sending fails.
     setPending(content);
     setDraft("");
-    void run("Thinking", async () => {
+    void run("Searching sources and thinking", async () => {
       try {
         const turn = await sendMessage(chat.id, content);
+        const assistantMsg = {
+          ...turn.assistant_message,
+          citations: turn.assistant_message.citations ?? turn.citations ?? [],
+        };
         setChat({
           ...chat,
           rolling_summary: turn.rolling_summary,
-          messages: [...chat.messages, turn.user_message, turn.assistant_message],
+          messages: [...chat.messages, turn.user_message, assistantMsg],
         });
         setFallback(turn.fallback_used);
         if (turn.artifact) {
+          setChunkTarget(null);
           setArtifact(turn.artifact);
           setPanel(true);
         }
@@ -102,18 +141,46 @@ export function Chat({ id, source, menuButton, onChanged, onNewChat }: Props) {
     });
   }
 
+  const openChunkViewer = (sourceId: string, citation: Citation | null = null) => {
+    const exists =
+      linkedSources.some((s) => s.id === sourceId) ||
+      (source !== undefined && source.id === sourceId);
+    if (!exists) {
+      setDocsOpen(false);
+      setError("That document is no longer available — it was removed from this chat.");
+      return;
+    }
+    setError("");
+    setDocsOpen(false);
+    setPanel(false);
+    setChunkTarget({ sourceId, citation });
+  };
+
   const make = (kind: "quiz" | "flashcards") =>
     void run(kind === "quiz" ? "Writing your quiz" : "Making flashcards", async () => {
       if (!source) return;
+      setChunkTarget(null);
       setArtifact(await makeArtifact(source.id, kind));
       setPanel(true);
     });
+
   const changeMode = (mode: ChatMode) =>
     void run("Switching", async () => {
       if (!chat) return;
       await setMode(chat.id, mode);
       setChat({ ...chat, mode });
     });
+
+  const activeChunkSource = chunkTarget
+    ? (linkedSources.find((s) => s.id === chunkTarget.sourceId) ??
+      (source?.id === chunkTarget.sourceId ? source : null))
+    : null;
+
+  const headerTitle =
+    linkedSources.length > 1
+      ? `${source?.title ?? linkedSources[0]?.title ?? "Chat"} + ${linkedSources.length - 1} more`
+      : (source?.title ?? "Chat");
+
   const headerAction =
     "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 aria-expanded:border-primary aria-expanded:bg-accent aria-pressed:border-primary aria-pressed:bg-accent sm:text-sm";
   const chip =
@@ -125,9 +192,51 @@ export function Chat({ id, source, menuButton, onChanged, onNewChat }: Props) {
         <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-background px-3 py-2 @md:flex-nowrap sm:px-4">
           <div className="flex min-w-0 basis-full items-center gap-2 @md:flex-1 @md:basis-auto">
             {menuButton}
-            <h1 className="min-w-0 truncate text-sm font-semibold sm:text-base">
-              {source?.title ?? "Chat"}
-            </h1>
+            <h1 className="min-w-0 truncate text-sm font-semibold sm:text-base">{headerTitle}</h1>
+            {linkedSources.length > 0 && (
+              <div ref={docsMenuRef} className="relative shrink-0">
+                <button
+                  type="button"
+                  aria-label="Inspect linked documents"
+                  aria-expanded={linkedSources.length > 1 ? docsOpen : Boolean(activeChunkSource)}
+                  onClick={() => {
+                    if (linkedSources.length === 1) {
+                      openChunkViewer(linkedSources[0]!.id);
+                    } else {
+                      setDocsOpen((prev) => !prev);
+                    }
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
+                >
+                  <FileText size={11} aria-hidden="true" />
+                  <span>
+                    {linkedSources.length} {linkedSources.length === 1 ? "doc" : "docs"}
+                  </span>
+                </button>
+                {docsOpen && linkedSources.length > 1 && (
+                  <div
+                    role="menu"
+                    aria-label="Linked documents"
+                    className="menu-pop absolute left-0 top-full z-40 mt-1.5 min-w-56 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
+                  >
+                    {linkedSources.map((doc) => (
+                      <button
+                        key={doc.id}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => openChunkViewer(doc.id)}
+                        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-xs transition-colors hover:bg-accent sm:text-sm"
+                      >
+                        <span className="truncate font-medium">{doc.title}</span>
+                        <span className="shrink-0 text-[11px] text-muted-foreground">
+                          {doc.chunk_count ?? 0} chunks
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
           <div className="flex w-full flex-wrap items-center gap-1.5 @md:w-auto @md:shrink-0 @md:flex-nowrap @md:justify-end">
             {picked !== null ? (
@@ -171,7 +280,10 @@ export function Chat({ id, source, menuButton, onChanged, onNewChat }: Props) {
                   title="Quiz & Flashcards"
                   disabled={!source}
                   aria-expanded={panel}
-                  onClick={() => setPanel(!panel)}
+                  onClick={() => {
+                    setChunkTarget(null);
+                    setPanel(!panel);
+                  }}
                 >
                   <Layers3 size={14} aria-hidden="true" />
                   <span className="hidden @xl:inline">Quiz &amp; Flashcards</span>
@@ -193,23 +305,20 @@ export function Chat({ id, source, menuButton, onChanged, onNewChat }: Props) {
         </header>
         <div className="flex-1 overflow-y-auto px-3 sm:px-4" aria-live="polite">
           <div className="view-enter mx-auto max-w-3xl space-y-6 py-4">
-            {source?.digest_json && (
-              <details className="rounded-xl border border-border bg-card p-3">
-                <summary className="cursor-pointer text-sm font-medium">
-                  Summary of your notes
-                </summary>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {source.digest_json.overall_summary}
-                </p>
-              </details>
-            )}
             {chat && !chat.messages.length && !pending && (
               <div className="py-10 text-center">
                 <p className="text-xl font-medium sm:text-2xl">
-                  Your notes are ready. Where shall we start?
+                  {linkedSources.length > 1
+                    ? `${linkedSources.length} documents are indexed. What should we compare or explore?`
+                    : "Your document is indexed. Where shall we start?"}
                 </p>
                 <div className="mt-4 flex flex-wrap justify-center gap-2">
-                  {["Summarise the key ideas", "Explain the hardest part simply"].map((t) => (
+                  {[
+                    linkedSources.length > 1
+                      ? "Compare the key ideas across these documents"
+                      : "Summarise the key ideas",
+                    "Explain the hardest part simply",
+                  ].map((t) => (
                     <button key={t} type="button" className={chip} onClick={() => send(t)}>
                       {t}
                     </button>
@@ -249,6 +358,10 @@ export function Chat({ id, source, menuButton, onChanged, onNewChat }: Props) {
                 ) : (
                   <article className="min-w-0 flex-1">
                     <Markdown text={m.content} />
+                    <Citations
+                      citations={m.citations}
+                      onSelect={(citation) => openChunkViewer(citation.source_id, citation)}
+                    />
                   </article>
                 )}
               </div>
@@ -281,6 +394,15 @@ export function Chat({ id, source, menuButton, onChanged, onNewChat }: Props) {
                     Try again
                   </button>
                 )}
+                {source && /embedding|reindex|re-index|vector/i.test(error) && (
+                  <button
+                    type="button"
+                    className="ml-2 underline"
+                    onClick={() => openChunkViewer(source.id)}
+                  >
+                    Open document to re-index
+                  </button>
+                )}
               </p>
             )}
             <div className="rounded-2xl border border-input bg-card p-2.5 shadow-sm focus-within:border-primary sm:rounded-3xl sm:p-3">
@@ -295,7 +417,9 @@ export function Chat({ id, source, menuButton, onChanged, onNewChat }: Props) {
                 placeholder={
                   chat?.mode === "feynman"
                     ? "Explain an idea in your own words"
-                    : "Ask about your notes"
+                    : linkedSources.length > 1
+                      ? "Ask across your selected documents"
+                      : "Ask about your document"
                 }
                 className="w-full min-w-0 resize-none bg-transparent px-1 outline-none"
                 onChange={(e) => setDraft(e.target.value)}
@@ -342,8 +466,23 @@ export function Chat({ id, source, menuButton, onChanged, onNewChat }: Props) {
           </div>
         </footer>
       </section>
-      {panel && source && (
-        <StudyPanel sourceId={source.id} focus={artifact} onClose={() => setPanel(false)} />
+
+      {activeChunkSource && (
+        <ChunkViewer
+          source={activeChunkSource}
+          citation={chunkTarget?.citation ?? null}
+          onSourceUpdated={onSourceUpdated}
+          onClose={() => setChunkTarget(null)}
+        />
+      )}
+      {panel && source && !activeChunkSource && (
+        <StudyPanel
+          sourceId={source.id}
+          sourceTitle={linkedSources.length > 1 ? source.title : undefined}
+          focus={artifact}
+          onSelectCitation={(citation) => openChunkViewer(citation.source_id, citation)}
+          onClose={() => setPanel(false)}
+        />
       )}
     </div>
   );

@@ -18,17 +18,17 @@ type AuthMode = "login" | "signup";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Study Companion — learn with clarity" },
+      { title: "Study Companion — study across documents with citations" },
       {
         name: "description",
         content:
-          "A calm study workspace for learning from your sources, explaining ideas, and remembering what matters.",
+          "Upload PDFs, Word docs, Markdown, or notes. Ask questions across multiple documents with verified citations, inspect chunks, and generate quizzes and flashcards.",
       },
-      { property: "og:title", content: "Study Companion — learn with clarity" },
+      { property: "og:title", content: "Study Companion — study across documents with citations" },
       {
         property: "og:description",
         content:
-          "A calm study workspace for learning from your sources, explaining ideas, and remembering what matters.",
+          "Upload PDFs, Word docs, Markdown, or notes. Ask questions across multiple documents with verified citations, inspect chunks, and generate quizzes and flashcards.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -73,15 +73,16 @@ function Index() {
       <section className="hero-section page-frame" aria-labelledby="hero-title">
         <div className="hero-copy">
           <p className="eyebrow">
-            <span className="eyebrow-dot" /> A thoughtful study workspace
+            <span className="eyebrow-dot" /> Document study workspace
           </p>
           <h1 id="hero-title">
-            Learn with clarity.
+            Study your docs.
             <br />
-            <em>Remember what matters.</em>
+            <em>Trust every answer.</em>
           </h1>
           <p className="hero-description">
-            Paste your notes. Ask questions, explain ideas back, then test yourself.
+            Upload PDFs, Word docs, Markdown, or notes. Chat across multiple readings with verified
+            citations you can inspect chunk by chunk.
           </p>
           <div className="hero-actions">
             <Button

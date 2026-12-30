@@ -102,8 +102,9 @@ describe("Workspace fixes", () => {
       {
         id: "src-1",
         title: "Cell Biology",
+        source_type: "text",
         estimated_tokens: 120,
-        strategy: "full",
+        strategy: "rag",
         digest_json: null,
       },
     ];
@@ -188,7 +189,7 @@ describe("Workspace fixes", () => {
     fireEvent.click(deleteSourceBtn);
 
     const dialog = await screen.findByRole("dialog");
-    expect(dialog).toHaveTextContent(/chats, quizzes, and flashcards/i);
+    expect(dialog).toHaveTextContent(/indexed chunks, quizzes, flashcards, and chats/i);
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(api.deleteSource).not.toHaveBeenCalled();
@@ -294,7 +295,16 @@ describe("Workspace fixes", () => {
   });
 
   it("uses ConfirmDialog in Library and StudyPanel without window.confirm", async () => {
-    const lib = render(<Library sources={sourcesDb} onStudy={vi.fn()} onDelete={vi.fn()} />);
+    const lib = render(
+      <Library
+        sources={sourcesDb}
+        onStudy={vi.fn()}
+        onStartMultiChat={vi.fn()}
+        onSourceAdded={vi.fn()}
+        onSourceUpdated={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
 
     fireEvent.click(await screen.findByRole("button", { name: "Delete Mitosis Quiz" }));
     const libDialog = await screen.findByRole("dialog");

@@ -10,15 +10,8 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import {
-  ApiError,
-  deleteArtifact,
-  listArtifacts,
-  makeArtifact,
-  type Artifact,
-  type Card,
-  type Question,
-} from "@/lib/api";
+import type { Artifact, Card, Citation, Question } from "@/lib/api";
+import { ApiError, deleteArtifact, listArtifacts, makeArtifact } from "@/lib/api";
 import {
   readFlashcardProgress,
   readQuizProgress,
@@ -26,6 +19,7 @@ import {
   saveFlashcardProgress,
   saveQuizProgress,
 } from "@/lib/study-storage";
+import { Citations } from "./Citations";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Downloads } from "./Downloads";
 
@@ -358,7 +352,9 @@ function Flashcards({
 
 interface Props {
   sourceId: string;
+  sourceTitle?: string | undefined;
   focus?: Artifact | null;
+  onSelectCitation?: (citation: Citation) => void;
   onClose: () => void;
 }
 
@@ -373,7 +369,7 @@ function tabNumber(list: Artifact[], index: number): number {
   return list.slice(index).filter((x) => x.artifact_type === type).length;
 }
 
-export function StudyPanel({ sourceId, focus, onClose }: Props) {
+export function StudyPanel({ sourceId, sourceTitle, focus, onSelectCitation, onClose }: Props) {
   const [items, setItems] = useState<Artifact[] | null>(null);
   const [selected, setSelected] = useState(focus?.id ?? "");
   const [countInput, setCountInput] = useState("5");
@@ -445,7 +441,14 @@ export function StudyPanel({ sourceId, focus, onClose }: Props) {
         <header className="shrink-0 border-b border-border bg-card p-3">
           <div className={`space-y-2.5 ${expanded ? "mx-auto w-full max-w-3xl" : ""}`}>
             <div className="flex items-center gap-1.5">
-              <h2 className="mr-auto text-sm font-semibold sm:text-base">Quiz and flashcards</h2>
+              <div className="mr-auto min-w-0">
+                <h2 className="text-sm font-semibold sm:text-base">Quiz and flashcards</h2>
+                {sourceTitle && (
+                  <p className="truncate text-[11px] text-muted-foreground">
+                    Scoped to {sourceTitle}
+                  </p>
+                )}
+              </div>
               <button
                 type="button"
                 aria-label={expanded ? "Collapse panel" : "Expand panel"}
@@ -570,6 +573,9 @@ export function StudyPanel({ sourceId, focus, onClose }: Props) {
                   />
                 ) : (
                   <p className="text-sm text-muted-foreground">Nothing to show.</p>
+                )}
+                {onSelectCitation && (
+                  <Citations citations={artifact.citations} onSelect={onSelectCitation} compact />
                 )}
               </div>
             )}

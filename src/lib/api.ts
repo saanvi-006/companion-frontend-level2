@@ -25,18 +25,65 @@ export interface Digest {
 export interface Source {
   id: string;
   title: string;
+  source_type: string;
+  filename?: string | null;
+  mime_type?: string;
+  char_count?: number;
   estimated_tokens: number;
+  page_count?: number | null;
+  chunk_count?: number;
   strategy: string;
+  embedding_model?: string | null;
+  embedding_dim?: number | null;
+  index_status?: string;
   digest_json: Digest | null;
+  created_at?: string;
+}
+export interface Citation {
+  label: string;
+  chunk_id: string;
+  source_id: string;
+  source_title: string;
+  filename?: string | null;
+  page_start?: number | null;
+  page_end?: number | null;
+  section_heading?: string | null;
+  location: string;
+  excerpt: string;
+  score: number;
+}
+export interface Chunk {
+  id: string;
+  source_id: string;
+  chunk_index: number;
+  content: string;
+  token_estimate: number;
+  page_start?: number | null;
+  page_end?: number | null;
+  section_heading?: string | null;
+  char_start?: number;
+  char_end?: number;
+  embedding_model: string;
+  embedding_dim: number;
+}
+export interface ChunkList {
+  source_id: string;
+  total: number;
+  offset: number;
+  limit: number;
+  items: Chunk[];
 }
 export interface Message {
   id: string;
   role: string;
   mode: ChatMode;
   content: string;
+  citations?: Citation[];
 }
 export interface Conversation {
   id: string;
+  source_id: string | null;
+  source_ids?: string[];
   title: string;
   mode: ChatMode;
   rolling_summary: string;
@@ -45,11 +92,34 @@ export interface Conversation {
 export interface ConversationDetail extends Conversation {
   messages: Message[];
 }
+export interface Question {
+  question: string;
+  question_type: "mcq" | "short_answer";
+  options: string[];
+  correct_answer: string;
+  explanation: string;
+}
+export interface Card {
+  front: string;
+  back: string;
+  hint: string;
+}
+export interface Artifact {
+  id: string;
+  source_id: string;
+  artifact_type: "quiz" | "flashcards";
+  title: string;
+  payload_json: { questions?: Question[]; cards?: Card[] };
+  citations?: Citation[];
+}
 export interface ChatTurn {
   user_message: Message;
   assistant_message: Message;
+  citations?: Citation[];
+  retrieved_chunk_count?: number;
   fallback_used: boolean;
   rolling_summary: string;
+  artifact: Artifact | null;
 }
 
 export class ApiError extends Error {
@@ -64,7 +134,7 @@ export class ApiError extends Error {
 const BASE = import.meta.env["VITE_API_BASE_URL"] || "";
 const TOKEN = "sc_token";
 const EXPIRY = "sc_expires_at";
-/** The backend may try several AI models in turn, so AI calls need a long limit. */
+/** The backend may embed chunks or try several AI models in turn, so AI calls need a long limit. */
 const AI_TIMEOUT = 300_000;
 const OFFLINE = "Can’t reach the server. Check that it’s running, then try again.";
 
@@ -110,8 +180,9 @@ async function request<T>(
   { method = "GET", body, timeout = 30_000, publicCall, keep401 }: Options = {},
 ): Promise<T> {
   const token = publicCall ? null : getStoredToken();
+  const isFormData = body instanceof FormData;
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (body !== undefined && !isFormData) headers["Content-Type"] = "application/json";
   if (token) headers["Authorization"] = `Bearer ${token}`;
 
   let res: Response;
@@ -119,7 +190,7 @@ async function request<T>(
     res = await fetch(`${BASE}${path}`, {
       method,
       headers,
-      body: body === undefined ? null : JSON.stringify(body),
+      body: body === undefined ? null : isFormData ? body : JSON.stringify(body),
       signal: AbortSignal.timeout(timeout),
     });
   } catch (error) {
@@ -166,12 +237,34 @@ export const createSource = (title: string, raw_text: string) =>
     body: { title, raw_text },
     timeout: AI_TIMEOUT,
   });
+export function uploadSource(file: File, title = ""): Promise<Source> {
+  const form = new FormData();
+  form.append("file", file);
+  if (title.trim()) form.append("title", title.trim());
+  return request<Source>("/api/sources/upload", {
+    method: "POST",
+    body: form,
+    timeout: AI_TIMEOUT,
+  });
+}
+export const listSourceChunks = (sourceId: string, offset = 0, limit = 20) =>
+  request<ChunkList>(`/api/sources/${id(sourceId)}/chunks?offset=${offset}&limit=${limit}`);
+export const reindexSource = (sourceId: string) =>
+  request<Source>(`/api/sources/${id(sourceId)}/reindex`, {
+    method: "POST",
+    timeout: AI_TIMEOUT,
+  });
 export const deleteSource = (sourceId: string) =>
   request(`/api/sources/${id(sourceId)}`, { method: "DELETE" });
+
 export const listConversations = (sourceId: string) =>
   request<Conversation[]>(`/api/conversations?source_id=${id(sourceId)}`);
-export const createConversation = (source_id: string, mode: ChatMode, title = "") =>
-  request<Conversation>("/api/conversations", { method: "POST", body: { source_id, mode, title } });
+export const createConversation = (sourceTarget: string | string[], mode: ChatMode, title = "") => {
+  const body = Array.isArray(sourceTarget)
+    ? { source_ids: sourceTarget, mode, title }
+    : { source_id: sourceTarget, mode, title };
+  return request<Conversation>("/api/conversations", { method: "POST", body });
+};
 export const getConversation = (convId: string) =>
   request<ConversationDetail>(`/api/conversations/${id(convId)}`);
 export const setMode = (convId: string, mode: ChatMode) =>
@@ -184,31 +277,6 @@ export const sendMessage = (convId: string, content: string) =>
     timeout: AI_TIMEOUT,
   });
 
-export interface Conversation {
-  source_id: string | null;
-}
-export interface ChatTurn {
-  artifact: Artifact | null;
-}
-export interface Question {
-  question: string;
-  question_type: "mcq" | "short_answer";
-  options: string[];
-  correct_answer: string;
-  explanation: string;
-}
-export interface Card {
-  front: string;
-  back: string;
-  hint: string;
-}
-export interface Artifact {
-  id: string;
-  source_id: string;
-  artifact_type: "quiz" | "flashcards";
-  title: string;
-  payload_json: { questions?: Question[]; cards?: Card[] };
-}
 export const listChats = () => request<Conversation[]>("/api/conversations");
 export const renameChat = (convId: string, title: string) =>
   request<Conversation>(`/api/conversations/${id(convId)}`, { method: "PATCH", body: { title } });

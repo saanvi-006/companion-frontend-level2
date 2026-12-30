@@ -31,6 +31,7 @@ import {
   logout,
   renameChat,
   type AuthUser,
+  type ChatMode,
   type Conversation,
   type Settings,
   type Source,
@@ -49,6 +50,11 @@ export const Route = createFileRoute("/app")({
   head: () => ({ meta: [{ title: "Your study space — Study Companion" }] }),
   component: Workspace,
 });
+
+function chatSourceIds(chat: Conversation): string[] {
+  if (chat.source_ids?.length) return chat.source_ids;
+  return chat.source_id ? [chat.source_id] : [];
+}
 
 function Workspace() {
   const navigate = useNavigate({ from: "/app" });
@@ -115,7 +121,6 @@ function Workspace() {
   };
 
   async function removeSource(source: Source) {
-    // DELETE /api/sources/{id} cascades to its chats, quizzes, and flashcards on the backend.
     await deleteSource(source.id);
     const removedChatIds = new Set(chats.filter((c) => c.source_id === source.id).map((c) => c.id));
     removedChatIds.forEach(removeChatDraft);
@@ -127,6 +132,10 @@ function Workspace() {
     if (editingId && removedChatIds.has(editingId)) {
       cancelRename();
     }
+    // Re-sync multi-document chat links after source deletion.
+    listChats()
+      .then((history) => setChats(history.sort((a, b) => b.updated_at.localeCompare(a.updated_at))))
+      .catch(() => undefined);
     setDoomedSource(null);
   }
 
@@ -161,8 +170,24 @@ function Workspace() {
     choose(c.id);
   };
   const chatOn = (s: Source) => void createConversation(s.id, "tutor").then(addChat).catch(fail);
+  const startMultiChat = (sourceIds: string[], mode: ChatMode) => {
+    if (!sourceIds.length) return;
+    void createConversation(sourceIds, mode).then(addChat).catch(fail);
+  };
+  const updateSource = (updated: Source) => {
+    setSources((list) => list.map((s) => (s.id === updated.id ? { ...s, ...updated } : s)));
+  };
+
   const name = settings.display_name || user.display_name;
   const open = chats.find((c) => c.id === view);
+  const linkedSources = open
+    ? chatSourceIds(open)
+        .map((sid) => sources.find((s) => s.id === sid))
+        .filter((s): s is Source => s !== undefined)
+    : [];
+  const primarySource = open
+    ? (sources.find((s) => s.id === open.source_id) ?? linkedSources[0])
+    : undefined;
   const titleOf = (c: Conversation) =>
     c.title || sources.find((s) => s.id === c.source_id)?.title || "Untitled chat";
 
@@ -325,6 +350,7 @@ function Workspace() {
             )}
             {filteredChats.map((c) => {
               const title = titleOf(c);
+              const docCount = chatSourceIds(c).length;
               if (editingId === c.id) {
                 return (
                   <li key={c.id} className="rounded-lg bg-background p-1.5">
@@ -395,6 +421,11 @@ function Workspace() {
                     onClick={() => choose(c.id)}
                   >
                     <span className="truncate">{title}</span>
+                    {docCount > 1 && (
+                      <span className="ml-auto shrink-0 rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-secondary-foreground">
+                        {docCount}
+                      </span>
+                    )}
                   </button>
                   <button
                     ref={(el) => {
@@ -461,6 +492,9 @@ function Workspace() {
             menuButton={menuButton}
             sources={sources}
             onStudy={chatOn}
+            onStartMultiChat={startMultiChat}
+            onSourceAdded={(s) => setSources((list) => [s, ...list.filter((x) => x.id !== s.id)])}
+            onSourceUpdated={updateSource}
             onDelete={setDoomedSource}
           />
         ) : open ? (
@@ -468,19 +502,23 @@ function Workspace() {
             key={open.id}
             menuButton={menuButton}
             id={open.id}
-            source={sources.find((s) => s.id === open.source_id)}
+            source={primarySource}
+            linkedSources={linkedSources}
             onChanged={(patch) =>
               setChats((list) => list.map((c) => (c.id === open.id ? { ...c, ...patch } : c)))
             }
+            onSourceUpdated={updateSource}
             onNewChat={() => {
-              const source = sources.find((s) => s.id === open.source_id);
-              if (source) chatOn(source);
+              const ids = chatSourceIds(open);
+              if (ids.length) startMultiChat(ids, "tutor");
             }}
           />
         ) : (
           <NewSession
             menuButton={menuButton}
             name={name}
+            existingCount={sources.length}
+            onOpenLibrary={() => choose("library")}
             onCreated={(s, c) => {
               setSources((list) => [s, ...list.filter((x) => x.id !== s.id)]);
               addChat(c);
@@ -491,7 +529,7 @@ function Workspace() {
       <ConfirmDialog
         open={doomedSource !== null}
         title={`Delete “${doomedSource?.title ?? ""}”?`}
-        description="This also deletes its chats, quizzes, and flashcards. This can’t be undone."
+        description="This deletes its indexed chunks, quizzes, flashcards, and chats started from it. Shared chats where it was added as an extra document stay intact with this source removed. This can’t be undone."
         confirmLabel="Delete source"
         onCancel={() => setDoomedSource(null)}
         onConfirm={async () => {

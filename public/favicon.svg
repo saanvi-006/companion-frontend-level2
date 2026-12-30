@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
   <style>
-    .bg { fill: #f6f7f9; stroke: #dcdee2; }
-    .mark { stroke: #1b5296; }
+    .bg { fill: #f4f8f9; stroke: #d7e2e5; }
+    .mark { stroke: #00626f; }
     @media (prefers-color-scheme: dark) {
       .bg { fill: #36393f; stroke: #4c5057; }
-      .mark { stroke: #7db0f6; }
+      .mark { stroke: #4fc5cb; }
     }
   </style>
   <rect class="bg" x="3" y="3" width="42" height="42" rx="13" stroke-width="1.5"/>

@@ -26,8 +26,9 @@ vi.mock("@/lib/api", async () => {
 const SOURCE: api.Source = {
   id: "src-1",
   title: "Biology",
+  source_type: "text",
   estimated_tokens: 100,
-  strategy: "full",
+  strategy: "rag",
   digest_json: null,
 };
 
@@ -185,7 +186,13 @@ describe("Study persistence, focus mode, flashcards, and drafts", () => {
     });
 
     const first = render(
-      <Chat id="chat-a" source={SOURCE} onChanged={vi.fn()} onNewChat={vi.fn()} />,
+      <Chat
+        id="chat-a"
+        source={SOURCE}
+        linkedSources={[SOURCE]}
+        onChanged={vi.fn()}
+        onNewChat={vi.fn()}
+      />,
     );
     const boxA = await screen.findByLabelText("Message");
     fireEvent.change(boxA, { target: { value: "Explain ATP" } });
@@ -193,13 +200,27 @@ describe("Study persistence, focus mode, flashcards, and drafts", () => {
 
     // Switching to another chat has its own clean draft.
     const second = render(
-      <Chat id="chat-b" source={SOURCE} onChanged={vi.fn()} onNewChat={vi.fn()} />,
+      <Chat
+        id="chat-b"
+        source={SOURCE}
+        linkedSources={[SOURCE]}
+        onChanged={vi.fn()}
+        onNewChat={vi.fn()}
+      />,
     );
     expect(await screen.findByLabelText("Message")).toHaveValue("");
     second.unmount();
 
     // Returning to chat A restores its draft and sending clears it.
-    render(<Chat id="chat-a" source={SOURCE} onChanged={vi.fn()} onNewChat={vi.fn()} />);
+    render(
+      <Chat
+        id="chat-a"
+        source={SOURCE}
+        linkedSources={[SOURCE]}
+        onChanged={vi.fn()}
+        onNewChat={vi.fn()}
+      />,
+    );
     const restored = await screen.findByLabelText("Message");
     await waitFor(() => expect(screen.getByRole("button", { name: "Send" })).toBeEnabled());
     expect(restored).toHaveValue("Explain ATP");
@@ -223,6 +244,7 @@ describe("Study persistence, focus mode, flashcards, and drafts", () => {
     const onCreated = vi.fn();
 
     const first = render(<NewSession name="Alex" onCreated={onCreated} />);
+    fireEvent.click(screen.getByRole("button", { name: "Paste notes" }));
     fireEvent.change(screen.getByLabelText("Title (optional)"), { target: { value: "Chapter 2" } });
     fireEvent.change(screen.getByLabelText("Study text"), { target: { value: "Mitochondria..." } });
     fireEvent.click(screen.getByRole("button", { name: "Feynman Coach" }));

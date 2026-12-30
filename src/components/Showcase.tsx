@@ -1,26 +1,26 @@
 import { useEffect, useState } from "react";
-import { Brain, FileDown, Layers3, MessageSquareText } from "lucide-react";
+import { FileUp, Layers, MessageSquareQuote, Sparkles } from "lucide-react";
 
 const STEPS = [
   {
-    icon: MessageSquareText,
-    title: "Ask from your notes",
-    text: "Chat with a tutor that stays with the material you pasted.",
+    icon: FileUp,
+    title: "Upload your documents",
+    text: "Drop in PDFs, Word files, Markdown, or pasted notes — indexed into searchable chunks.",
   },
   {
-    icon: Brain,
-    title: "Explain it simply",
-    text: "Say it in your own words and the Feynman coach finds the gaps.",
+    icon: MessageSquareQuote,
+    title: "Chat across multiple files",
+    text: "Ask one tutor or Feynman coach across several readings, with clickable citations.",
   },
   {
-    icon: Layers3,
-    title: "Practise recall",
-    text: "Turn the same notes into a quick quiz or flashcards.",
+    icon: Layers,
+    title: "Inspect exact passages",
+    text: "Click any citation chip to open the source chunk, page number, and match score.",
   },
   {
-    icon: FileDown,
-    title: "Take it with you",
-    text: "Download chats, quizzes and flashcards as PDF or Word.",
+    icon: Sparkles,
+    title: "Practise & export",
+    text: "Generate grounded quizzes and flashcards, then download as MD, PDF, or Word.",
   },
 ];
 
