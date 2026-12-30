@@ -53,9 +53,11 @@ function Index() {
           <span>Study Companion</span>
         </Link>
         {signedIn ? (
-          <Link to="/app" search={{ view: "new" }} className="underline">
-            Open your study space
-          </Link>
+          <Button asChild className="button-primary button-small">
+            <Link to="/app" search={{ view: "new" }}>
+              Open your study space <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
+          </Button>
         ) : (
           <nav className="header-actions" aria-label="Account">
             <Button className="button-quiet" variant="ghost" onClick={() => setAuthMode("login")}>
@@ -180,6 +182,7 @@ function AuthDialog({
               Display name
               <input
                 id="display-name"
+                name="display_name"
                 autoComplete="name"
                 value={displayName}
                 onChange={(event) => setDisplayName(event.target.value)}
@@ -193,6 +196,7 @@ function AuthDialog({
             Email address
             <input
               id="email"
+              name="email"
               type="email"
               autoComplete="email"
               value={email}
@@ -205,18 +209,21 @@ function AuthDialog({
             Password
             <input
               id="password"
+              name="password"
               type="password"
               autoComplete={mode === "signup" ? "new-password" : "current-password"}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               required
-              minLength={8}
-              aria-describedby="password-hint"
+              minLength={mode === "signup" ? 8 : undefined}
+              aria-describedby={mode === "signup" ? "password-hint" : undefined}
               className="auth-input"
             />
-            <span className="field-hint" id="password-hint">
-              At least 8 characters
-            </span>
+            {mode === "signup" && (
+              <span className="field-hint" id="password-hint">
+                At least 8 characters
+              </span>
+            )}
           </label>
           {error && (
             <p className="form-error" role="alert" aria-live="polite">

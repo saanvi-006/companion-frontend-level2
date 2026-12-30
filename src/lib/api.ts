@@ -86,15 +86,28 @@ export function storeAuthSession(s: AuthSession): void {
 }
 
 interface Options {
+  keep401?: boolean;
   method?: string;
   body?: unknown;
   timeout?: number;
   publicCall?: boolean;
 }
 
+function extractErrorDetail(data: unknown): string | null {
+  const detail = (data as { detail?: unknown } | null)?.detail;
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {
+    const text = (detail as { loc?: string[]; msg: string }[]).map(
+      (d) => `${d.loc?.at(-1)}: ${d.msg}`,
+    );
+    return text.join(". ");
+  }
+  return null;
+}
+
 async function request<T>(
   path: string,
-  { method = "GET", body, timeout = 30_000, publicCall }: Options = {},
+  { method = "GET", body, timeout = 30_000, publicCall, keep401 }: Options = {},
 ): Promise<T> {
   const token = publicCall ? null : getStoredToken();
   const headers: Record<string, string> = {};
@@ -117,18 +130,12 @@ async function request<T>(
   if (res.ok && data !== null) return data as T;
 
   // Only a rejected token ends the session; outages and other errors never do.
-  if (res.status === 401 && !publicCall) {
+  if (res.status === 401 && !publicCall && !keep401) {
     clearAuthSession();
     window.location.assign("/");
   }
-  const detail = (data as { detail?: unknown } | null)?.detail;
-  if (typeof detail === "string") throw new ApiError(res.status, detail);
-  if (Array.isArray(detail)) {
-    const text = (detail as { loc?: string[]; msg: string }[]).map(
-      (d) => `${d.loc?.at(-1)}: ${d.msg}`,
-    );
-    throw new ApiError(res.status, text.join(". "));
-  }
+  const detail = extractErrorDetail(data);
+  if (detail !== null) throw new ApiError(res.status, detail);
   throw new ApiError(0, OFFLINE);
 }
 
@@ -207,33 +214,67 @@ export const renameChat = (convId: string, title: string) =>
   request<Conversation>(`/api/conversations/${id(convId)}`, { method: "PATCH", body: { title } });
 export const deleteChat = (convId: string) =>
   request(`/api/conversations/${id(convId)}`, { method: "DELETE" });
-export const listArtifacts = () => request<Artifact[]>("/api/artifacts");
-export const makeArtifact = (sourceId: string, kind: "quiz" | "flashcards") =>
+export const listArtifacts = (sourceId?: string) =>
+  request<Artifact[]>(`/api/artifacts${sourceId ? `?source_id=${id(sourceId)}` : ""}`);
+export const makeArtifact = (
+  sourceId: string,
+  kind: "quiz" | "flashcards",
+  count = 5,
+  topic = "",
+) =>
   request<Artifact>(`/api/sources/${id(sourceId)}/${kind}`, {
     method: "POST",
-    body: { count: 5 },
+    body: topic ? { count, topic } : { count },
     timeout: AI_TIMEOUT,
   });
 export const deleteArtifact = (artifactId: string) =>
   request(`/api/artifacts/${id(artifactId)}`, { method: "DELETE" });
 
-export async function exportFile(
-  format: "pdf" | "docx",
-  target: { conversation_id: string } | { artifact_id: string },
-) {
-  const target_type = "artifact_id" in target ? "artifact" : "conversation";
-  const res = await fetch(`${BASE}/api/export`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${getStoredToken()}` },
-    body: JSON.stringify({ format, target_type, ...target }),
-    signal: AbortSignal.timeout(60_000),
-  }).catch(() => null);
-  if (!res?.ok) throw new ApiError(res?.status ?? 0, "The download failed. Try again.");
+async function download(path: string, fallbackName: string, body?: unknown) {
+  const headers: Record<string, string> = { Authorization: `Bearer ${getStoredToken()}` };
+  if (body) headers["Content-Type"] = "application/json";
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      method: body ? "POST" : "GET",
+      headers,
+      body: body ? JSON.stringify(body) : null,
+      signal: AbortSignal.timeout(60_000),
+    });
+  } catch (error) {
+    const slow = error instanceof Error && error.name === "TimeoutError";
+    throw new ApiError(0, slow ? "The server took too long to answer. Try again." : OFFLINE);
+  }
+  if (!res.ok) {
+    const data: unknown = await res.json().catch(() => null);
+    if (res.status === 401) {
+      clearAuthSession();
+      window.location.assign("/");
+    }
+    const detail = extractErrorDetail(data);
+    throw new ApiError(res.status, detail || "The download failed. Try again.");
+  }
   const link = document.createElement("a");
   link.href = URL.createObjectURL(await res.blob());
   link.download =
-    /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ??
-    `study.${format}`;
+    /filename="?([^";]+)/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? fallbackName;
   link.click();
   URL.revokeObjectURL(link.href);
 }
+
+export type ExportTarget =
+  { artifact_id: string } | { conversation_id: string; message_ids?: string[] };
+export function exportFile(format: "md" | "pdf" | "docx", target: ExportTarget) {
+  const target_type =
+    "artifact_id" in target ? "artifact" : target.message_ids ? "messages" : "conversation";
+  return download("/api/export", `study.${format}`, { format, target_type, ...target });
+}
+export const exportData = () => download("/api/settings/export-data", "study-data.json");
+export const changePassword = (current_password: string, new_password: string) =>
+  request("/api/settings/change-password", {
+    method: "POST",
+    body: { current_password, new_password },
+    keep401: true,
+  });
+export const deleteAccount = (current_password: string) =>
+  request("/api/settings/account", { method: "DELETE", body: { current_password }, keep401: true });
