@@ -298,189 +298,13 @@
   gap: 13px;
   margin-top: 32px;
 }
-.ai-disclosure {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  max-width: 525px;
-  margin: 35px 0 0;
-  color: var(--muted-foreground);
-  font-size: 0.78rem;
-  line-height: 1.6;
-}
-.ai-disclosure svg {
-  flex: 0 0 auto;
-  margin-top: 2px;
-  color: var(--primary);
-}
 
-.workflow-card {
-  position: relative;
-  overflow: hidden;
-  padding: 28px 29px 24px;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: var(--card);
-  box-shadow: 0 15px 48px -42px color-mix(in oklch, var(--foreground) 34%, transparent);
-}
-.workflow-card::before {
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: 3px;
-  background: linear-gradient(
-    90deg,
-    var(--primary),
-    color-mix(in oklch, var(--primary) 15%, var(--card))
-  );
-  content: "";
-}
-.workflow-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--border);
-}
-.workflow-kicker {
-  color: var(--foreground);
-  font-size: 0.84rem;
-  font-weight: 650;
-}
-.workflow-count {
-  color: var(--primary);
-  font-size: 0.71rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-.workflow-count span {
-  color: var(--muted-foreground);
-}
-.workflow-list {
-  display: grid;
-  gap: 6px;
-  padding-top: 13px;
-}
-.workflow-step {
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) 25px;
-  align-items: center;
-  gap: 12px;
-  min-height: 77px;
-  padding: 10px 11px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-}
-.workflow-step-active {
-  border-color: color-mix(in oklch, var(--primary) 27%, var(--border));
-  background: color-mix(in oklch, var(--primary) 7%, var(--card));
-}
-.step-icon,
-.feature-icon {
-  display: grid;
-  width: 40px;
-  height: 40px;
-  place-items: center;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--background);
-  color: var(--primary);
-}
-.step-copy {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.step-copy strong {
-  color: var(--foreground);
-  font-size: 0.87rem;
-  font-weight: 620;
-}
-.step-copy small {
-  color: var(--muted-foreground);
-  font-size: 0.75rem;
-}
-.step-check {
-  display: grid;
-  width: 22px;
-  height: 22px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
-.step-number {
-  color: var(--muted-foreground);
-  font-size: 0.68rem;
-  font-weight: 650;
-  text-align: center;
-}
-.workflow-note {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 15px 10px 0;
-  color: var(--muted-foreground);
-  font-family: var(--font-atkinson-value);
-  font-size: 0.88rem;
-}
 .note-rule {
   width: 24px;
   height: 1px;
   background: var(--primary);
 }
 
-.features-section {
-  padding-top: 0;
-  padding-bottom: 114px;
-}
-.section-heading {
-  max-width: 700px;
-  margin-bottom: 31px;
-}
-.section-heading .eyebrow {
-  margin-bottom: 12px;
-}
-.section-heading h2 {
-  margin: 0;
-  color: var(--foreground);
-  font-size: clamp(2rem, 3.2vw, 2.8rem);
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: -0.05em;
-}
-.feature-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-}
-.feature-card {
-  min-height: 218px;
-  padding: 23px 20px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--card);
-}
-.feature-icon {
-  width: 39px;
-  height: 39px;
-  margin-bottom: 20px;
-}
-.feature-card h3 {
-  margin: 0 0 9px;
-  color: var(--foreground);
-  font-size: 0.94rem;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-}
-.feature-card p {
-  margin: 0;
-  color: var(--muted-foreground);
-  font-size: 0.82rem;
-  line-height: 1.7;
-}
 .landing-footer,
 .app-footer {
   display: flex;
@@ -491,13 +315,6 @@
   border-top: 1px solid var(--border);
   color: var(--muted-foreground);
   font-size: 0.75rem;
-}
-.landing-footer span:first-child {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--foreground);
-  font-weight: 600;
 }
 
 .auth-dialog {
@@ -795,12 +612,6 @@
   .hero-copy h1 {
     font-size: clamp(3.2rem, 6.2vw, 4.4rem);
   }
-  .workflow-card {
-    padding-inline: 20px;
-  }
-  .feature-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 680px) {
@@ -853,50 +664,7 @@
   .button-text {
     min-height: 39px;
   }
-  .ai-disclosure {
-    margin-top: 25px;
-  }
-  .workflow-card {
-    padding: 23px 17px 20px;
-  }
-  .workflow-step {
-    grid-template-columns: 39px minmax(0, 1fr) 22px;
-    gap: 9px;
-    min-height: 72px;
-    padding-inline: 7px;
-  }
-  .step-icon {
-    width: 37px;
-    height: 37px;
-  }
-  .step-copy strong {
-    font-size: 0.82rem;
-  }
-  .step-copy small {
-    font-size: 0.71rem;
-  }
-  .features-section {
-    padding-bottom: 73px;
-  }
-  .section-heading h2 {
-    font-size: 2rem;
-  }
-  .feature-grid {
-    gap: 10px;
-  }
-  .feature-card {
-    min-height: 215px;
-    padding: 18px 15px;
-  }
-  .feature-icon {
-    margin-bottom: 14px;
-  }
-  .feature-card h3 {
-    font-size: 0.86rem;
-  }
-  .feature-card p {
-    font-size: 0.76rem;
-  }
+
   .landing-footer,
   .app-footer {
     align-items: flex-start;
@@ -963,10 +731,163 @@
   .hero-copy h1 {
     font-size: 3rem;
   }
-  .feature-grid {
-    grid-template-columns: minmax(0, 1fr);
+}
+
+/* Homepage: one screen, two columns */
+.home {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+.home .hero-section {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  align-items: center;
+  gap: clamp(2rem, 5vw, 5rem);
+  min-height: 0;
+  padding-block: 1.5rem;
+}
+.home .hero-copy {
+  padding: 0;
+}
+.home .hero-copy h1 {
+  font-size: clamp(2.2rem, min(4.6vw, 8vh), 4.25rem);
+  line-height: 1.08;
+  margin-block: 0.75rem 1rem;
+}
+.home .hero-description {
+  margin: 0 0 1.5rem;
+  max-width: 32rem;
+}
+.home .hero-actions {
+  margin: 0;
+}
+.home-footnote {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 1rem;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+.showcase {
+  display: grid;
+  gap: 0.6rem;
+}
+.showcase button {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  gap: 0.9rem;
+  width: 100%;
+  padding: 0.9rem 1rem;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  background: var(--card);
+  transition:
+    transform 0.25s,
+    border-color 0.25s;
+}
+.showcase button:hover {
+  transform: translateX(-4px);
+}
+.showcase button[aria-expanded="true"] {
+  border-color: var(--primary);
+}
+.showcase button[aria-expanded="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--primary);
+  transform-origin: left;
+  animation: fill 3.5s linear;
+}
+.showcase.is-paused button::after {
+  animation: none !important;
+}
+.showcase-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--border);
+  color: var(--primary);
+}
+.showcase-copy {
+  align-self: center;
+}
+.showcase-copy strong {
+  display: block;
+}
+.showcase-text {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.4s,
+    opacity 0.4s;
+  font-size: 0.9rem;
+  color: var(--muted-foreground);
+}
+.showcase-text > span {
+  overflow: hidden;
+}
+.showcase button[aria-expanded="true"] .showcase-text {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.home .hero-copy > *,
+.showcase li {
+  animation: rise 0.6s ease-out backwards;
+}
+.home .hero-copy > :nth-child(2) {
+  animation-delay: 0.08s;
+}
+.home .hero-copy > :nth-child(3) {
+  animation-delay: 0.16s;
+}
+.home .hero-copy > :nth-child(4) {
+  animation-delay: 0.24s;
+}
+.showcase li:nth-child(1) {
+  animation-delay: 0.2s;
+}
+.showcase li:nth-child(2) {
+  animation-delay: 0.3s;
+}
+.showcase li:nth-child(3) {
+  animation-delay: 0.4s;
+}
+.showcase li:nth-child(4) {
+  animation-delay: 0.5s;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
   }
-  .feature-card {
-    min-height: 0;
+}
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (max-width: 900px) {
+  .home .hero-section {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home *,
+  .home *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

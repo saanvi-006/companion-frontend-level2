@@ -1,17 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  BookOpen,
-  Brain,
-  Check,
-  FileDown,
-  Layers3,
-  MessageSquareText,
-  Sparkles,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, Sparkles } from "lucide-react";
 
+import { Showcase } from "@/components/Showcase";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ApiError, login, signUp, storeAuthSession } from "@/lib/api";
+import { ApiError, getStoredToken, login, signUp, storeAuthSession } from "@/lib/api";
 
 type AuthMode = "login" | "signup";
 
@@ -47,10 +38,13 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const navigate = useNavigate({ from: "/" });
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => setSignedIn(getStoredToken() !== null), []);
 
   return (
-    <main className="landing-page">
+    <main className="landing-page home">
       <header className="site-header page-frame">
         <Link to="/" className="brand-link" aria-label="Study Companion home">
           <span className="brand-mark" aria-hidden="true">
@@ -58,14 +52,20 @@ function Index() {
           </span>
           <span>Study Companion</span>
         </Link>
-        <nav className="header-actions" aria-label="Account">
-          <Button className="button-quiet" variant="ghost" onClick={() => setAuthMode("login")}>
-            Log In
-          </Button>
-          <Button className="button-primary button-small" onClick={() => setAuthMode("signup")}>
-            Sign Up <ArrowUpRight size={16} aria-hidden="true" />
-          </Button>
-        </nav>
+        {signedIn ? (
+          <Link to="/app" search={{ view: "new" }} className="underline">
+            Open your study space
+          </Link>
+        ) : (
+          <nav className="header-actions" aria-label="Account">
+            <Button className="button-quiet" variant="ghost" onClick={() => setAuthMode("login")}>
+              Log In
+            </Button>
+            <Button className="button-primary button-small" onClick={() => setAuthMode("signup")}>
+              Sign Up <ArrowUpRight size={16} aria-hidden="true" />
+            </Button>
+          </nav>
+        )}
       </header>
 
       <section className="hero-section page-frame" aria-labelledby="hero-title">
@@ -79,132 +79,35 @@ function Index() {
             <em>Remember what matters.</em>
           </h1>
           <p className="hero-description">
-            Turn your notes and readings into a steady learning rhythm: ask grounded questions,
-            explain ideas in your own words, and check what stayed with you.
+            Paste your notes. Ask questions, explain ideas back, then test yourself.
           </p>
           <div className="hero-actions">
-            <Button className="button-primary button-large" onClick={() => setAuthMode("signup")}>
-              Start studying <ArrowRight size={17} aria-hidden="true" />
+            <Button
+              className="button-primary button-large"
+              onClick={() =>
+                signedIn
+                  ? void navigate({ to: "/app", search: { view: "new" } })
+                  : setAuthMode("signup")
+              }
+            >
+              {signedIn ? "Continue studying" : "Start studying"}{" "}
+              <ArrowRight size={17} aria-hidden="true" />
             </Button>
-            <Button className="button-text" variant="ghost" onClick={() => setAuthMode("login")}>
-              I already have an account
-            </Button>
+            {!signedIn && (
+              <Button className="button-text" variant="ghost" onClick={() => setAuthMode("login")}>
+                I already have an account
+              </Button>
+            )}
           </div>
-          <p className="ai-disclosure">
-            <Sparkles size={15} aria-hidden="true" />
-            <span>Study text submitted for AI features is sent to the configured Gemini API.</span>
-          </p>
         </div>
 
-        <aside className="workflow-card" aria-label="A four-step study workflow">
-          <div className="workflow-card-top">
-            <span className="workflow-kicker">A study rhythm that sticks</span>
-            <span className="workflow-count">
-              01 <span>/</span> 04
-            </span>
-          </div>
-          <div className="workflow-list">
-            <div className="workflow-step workflow-step-active">
-              <span className="step-icon">
-                <MessageSquareText size={18} aria-hidden="true" />
-              </span>
-              <span className="step-copy">
-                <strong>Ask from your sources</strong>
-                <small>Grounded tutor chat</small>
-              </span>
-              <span className="step-check">
-                <Check size={14} aria-hidden="true" />
-              </span>
-            </div>
-            <div className="workflow-step">
-              <span className="step-icon">
-                <Brain size={18} aria-hidden="true" />
-              </span>
-              <span className="step-copy">
-                <strong>Explain it simply</strong>
-                <small>Feynman-style coaching</small>
-              </span>
-              <span className="step-number">02</span>
-            </div>
-            <div className="workflow-step">
-              <span className="step-icon">
-                <Layers3 size={18} aria-hidden="true" />
-              </span>
-              <span className="step-copy">
-                <strong>Practice recall</strong>
-                <small>Quizzes and flashcards</small>
-              </span>
-              <span className="step-number">03</span>
-            </div>
-            <div className="workflow-step">
-              <span className="step-icon">
-                <FileDown size={18} aria-hidden="true" />
-              </span>
-              <span className="step-copy">
-                <strong>Take your work with you</strong>
-                <small>Markdown, PDF, and DOCX</small>
-              </span>
-              <span className="step-number">04</span>
-            </div>
-          </div>
-          <div className="workflow-note">
-            <span className="note-rule" />
-            <span>Small steps. Deeper understanding.</span>
-          </div>
-        </aside>
+        <Showcase />
       </section>
 
-      <section className="features-section page-frame" aria-labelledby="features-title">
-        <div className="section-heading">
-          <p className="eyebrow">A little structure goes a long way</p>
-          <h2 id="features-title">
-            Study in a way that feels like <em>you.</em>
-          </h2>
-        </div>
-        <div className="feature-grid">
-          <article className="feature-card">
-            <span className="feature-icon">
-              <MessageSquareText size={19} aria-hidden="true" />
-            </span>
-            <h3>Stay close to the source</h3>
-            <p>
-              Ask a tutor about your material and keep explanations grounded in what you’re
-              studying.
-            </p>
-          </article>
-          <article className="feature-card">
-            <span className="feature-icon">
-              <Brain size={19} aria-hidden="true" />
-            </span>
-            <h3>Find your own explanation</h3>
-            <p>
-              A gentle Feynman coach helps you say an idea simply and notice what needs another
-              look.
-            </p>
-          </article>
-          <article className="feature-card">
-            <span className="feature-icon">
-              <Layers3 size={19} aria-hidden="true" />
-            </span>
-            <h3>Practice active recall</h3>
-            <p>Move from reading to remembering with quick quizzes and useful flashcards.</p>
-          </article>
-          <article className="feature-card">
-            <span className="feature-icon">
-              <FileDown size={19} aria-hidden="true" />
-            </span>
-            <h3>Keep a copy of your work</h3>
-            <p>Export your study notes in Markdown, PDF, or DOCX when you need them elsewhere.</p>
-          </article>
-        </div>
-      </section>
-
-      <footer className="landing-footer page-frame">
-        <span>
-          <BookOpen size={15} aria-hidden="true" /> Study Companion
-        </span>
-        <span>Make room for understanding.</span>
-      </footer>
+      <p className="home-footnote page-frame">
+        <Sparkles size={14} aria-hidden="true" /> Study text submitted for AI features is sent to
+        the configured Gemini API.
+      </p>
 
       <AuthDialog mode={authMode} onModeChange={setAuthMode} />
     </main>
@@ -242,7 +145,7 @@ function AuthDialog({
           : await login({ email, password });
       storeAuthSession(session);
       onModeChange(null);
-      void navigate({ to: "/app", search: { view: "new" }, replace: true });
+      void navigate({ to: "/app", search: { view: "new" } });
     } catch (caught) {
       setError(authErrorMessage(caught));
     } finally {
