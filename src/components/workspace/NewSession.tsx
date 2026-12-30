@@ -1,9 +1,22 @@
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { ApiError, createConversation, createSource, type ChatMode, type Source } from "@/lib/api";
+import { ArrowUp } from "lucide-react";
+import {
+  ApiError,
+  createConversation,
+  createSource,
+  type ChatMode,
+  type Conversation,
+  type Source,
+} from "@/lib/api";
 import { ModeSwitch } from "./ModeSwitch";
 
-export function NewSession({ onCreated }: { onCreated: (s: Source) => void }) {
+export function NewSession({
+  name,
+  onCreated,
+}: {
+  name: string;
+  onCreated: (s: Source, c: Conversation) => void;
+}) {
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const [mode, setMode] = useState<ChatMode>("tutor");
@@ -11,13 +24,14 @@ export function NewSession({ onCreated }: { onCreated: (s: Source) => void }) {
   const [error, setError] = useState("");
 
   async function start() {
+    if (busy || !text.trim()) return;
     setBusy(true);
     setError("");
     try {
       const source = await createSource(title.trim(), text);
       // If this fails the source is still saved; opening it creates the chat.
-      await createConversation(source.id, mode).catch(() => undefined);
-      onCreated(source);
+      const chat = await createConversation(source.id, mode);
+      onCreated(source, chat);
     } catch (e) {
       setError(e instanceof ApiError ? e.detail : "Something went wrong. Try again.");
       setBusy(false);
@@ -25,51 +39,63 @@ export function NewSession({ onCreated }: { onCreated: (s: Source) => void }) {
   }
 
   return (
-    <section className="mx-auto w-full max-w-2xl space-y-4 overflow-y-auto p-6">
-      <h1 className="text-2xl font-semibold">New study session</h1>
-      <label className="block">
-        Title (optional)
-        <input
-          className="auth-input mt-1"
-          maxLength={200}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
-      </label>
-      <ModeSwitch mode={mode} onChange={setMode} />
-      <label className="block">
-        Study text
-        <textarea
-          className="mt-1 min-h-64 w-full rounded-lg border border-input bg-card p-3"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
-      </label>
-      <p className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
-        <span>
-          {text.length.toLocaleString()} characters, about{" "}
-          {Math.floor(text.length / 4).toLocaleString()} tokens
-        </span>
-        <span className="rounded-full border border-border px-2">
-          PDF/DOCX upload coming in Level 2
-        </span>
-      </p>
-      <p className="text-sm text-muted-foreground">
-        Text you submit is sent to the configured Gemini API. Leave out personal or confidential
-        details.
-      </p>
-      {error && (
-        <p role="alert" className="form-error">
-          {error}
+    <section className="flex flex-1 overflow-y-auto px-4">
+      <div className="m-auto w-full max-w-2xl space-y-4 pb-10">
+        <h1 className="text-center text-3xl">What are we studying, {name}?</h1>
+        <div className="rounded-3xl border border-input bg-card p-4 shadow-sm focus-within:border-primary">
+          <input
+            aria-label="Title (optional)"
+            placeholder="Title (optional)"
+            maxLength={200}
+            value={title}
+            className="w-full bg-transparent pb-2 font-medium outline-none"
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <textarea
+            aria-label="Study text"
+            placeholder="Paste your notes, then press Enter"
+            value={text}
+            autoFocus
+            readOnly={busy}
+            className="min-h-40 w-full resize-none bg-transparent outline-none"
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                void start();
+              }
+            }}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <ModeSwitch mode={mode} onChange={setMode} />
+            <span className="text-xs text-muted-foreground">
+              about {Math.floor(text.length / 4).toLocaleString()} tokens
+            </span>
+            <button
+              aria-label="Start studying"
+              disabled={busy || !text.trim()}
+              onClick={() => void start()}
+              className="ml-auto rounded-full bg-primary p-2 text-primary-foreground disabled:opacity-40"
+            >
+              <ArrowUp size={18} />
+            </button>
+          </div>
+        </div>
+        {busy && (
+          <p role="status" className="animate-pulse text-center">
+            Reading your notes…
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="form-error">
+            {error}
+          </p>
+        )}
+        <p className="text-center text-xs text-muted-foreground">
+          Shift+Enter adds a new line. Your text is sent to the Gemini API, so leave out
+          confidential details.
         </p>
-      )}
-      <Button
-        className="button-primary"
-        disabled={busy || !text.trim()}
-        onClick={() => void start()}
-      >
-        {busy ? "Preparing your notes…" : "Start Studying"}
-      </Button>
+      </div>
     </section>
   );
 }

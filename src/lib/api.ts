@@ -176,3 +176,64 @@ export const sendMessage = (convId: string, content: string) =>
     body: { content },
     timeout: AI_TIMEOUT,
   });
+
+export interface Conversation {
+  source_id: string | null;
+}
+export interface ChatTurn {
+  artifact: Artifact | null;
+}
+export interface Question {
+  question: string;
+  question_type: "mcq" | "short_answer";
+  options: string[];
+  correct_answer: string;
+  explanation: string;
+}
+export interface Card {
+  front: string;
+  back: string;
+  hint: string;
+}
+export interface Artifact {
+  id: string;
+  source_id: string;
+  artifact_type: "quiz" | "flashcards";
+  title: string;
+  payload_json: { questions?: Question[]; cards?: Card[] };
+}
+export const listChats = () => request<Conversation[]>("/api/conversations");
+export const renameChat = (convId: string, title: string) =>
+  request<Conversation>(`/api/conversations/${id(convId)}`, { method: "PATCH", body: { title } });
+export const deleteChat = (convId: string) =>
+  request(`/api/conversations/${id(convId)}`, { method: "DELETE" });
+export const listArtifacts = () => request<Artifact[]>("/api/artifacts");
+export const makeArtifact = (sourceId: string, kind: "quiz" | "flashcards") =>
+  request<Artifact>(`/api/sources/${id(sourceId)}/${kind}`, {
+    method: "POST",
+    body: { count: 5 },
+    timeout: AI_TIMEOUT,
+  });
+export const deleteArtifact = (artifactId: string) =>
+  request(`/api/artifacts/${id(artifactId)}`, { method: "DELETE" });
+
+export async function exportFile(
+  format: "pdf" | "docx",
+  target: { conversation_id: string } | { artifact_id: string },
+) {
+  const target_type = "artifact_id" in target ? "artifact" : "conversation";
+  const res = await fetch(`${BASE}/api/export`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${getStoredToken()}` },
+    body: JSON.stringify({ format, target_type, ...target }),
+    signal: AbortSignal.timeout(60_000),
+  }).catch(() => null);
+  if (!res?.ok) throw new ApiError(res?.status ?? 0, "The download failed. Try again.");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await res.blob());
+  link.download =
+    /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ??
+    `study.${format}`;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}

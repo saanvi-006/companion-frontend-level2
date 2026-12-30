@@ -20,7 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ApiError, getStoredToken, login, signUp, storeAuthSession } from "@/lib/api";
+import { ApiError, login, signUp, storeAuthSession } from "@/lib/api";
 
 type AuthMode = "login" | "signup";
 
@@ -47,14 +47,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const navigate = useNavigate({ from: "/" });
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
-
-  useEffect(() => {
-    if (getStoredToken()) {
-      void navigate({ to: "/app" });
-    }
-  }, [navigate]);
 
   return (
     <main className="landing-page">
@@ -249,7 +242,7 @@ function AuthDialog({
           : await login({ email, password });
       storeAuthSession(session);
       onModeChange(null);
-      void navigate({ to: "/app" });
+      void navigate({ to: "/app", search: { view: "new" }, replace: true });
     } catch (caught) {
       setError(authErrorMessage(caught));
     } finally {
