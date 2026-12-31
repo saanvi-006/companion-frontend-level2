@@ -18,13 +18,13 @@ type AuthMode = "login" | "signup";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Study Companion — study across documents with citations" },
+      { title: "PrepNest — study across documents with citations" },
       {
         name: "description",
         content:
           "Upload PDFs, Word docs, Markdown, or notes. Ask questions across multiple documents with verified citations, inspect chunks, and generate quizzes and flashcards.",
       },
-      { property: "og:title", content: "Study Companion — study across documents with citations" },
+      { property: "og:title", content: "PrepNest — study across documents with citations" },
       {
         property: "og:description",
         content:
@@ -46,11 +46,11 @@ function Index() {
   return (
     <main className="landing-page home">
       <header className="site-header page-frame">
-        <Link to="/" className="brand-link" aria-label="Study Companion home">
+        <Link to="/" className="brand-link" aria-label="PrepNest home">
           <span className="brand-mark" aria-hidden="true">
             <BookOpen size={19} strokeWidth={1.8} />
           </span>
-          <span>Study Companion</span>
+          <span>PrepNest</span>
         </Link>
         {signedIn ? (
           <Button asChild className="button-primary button-small">
@@ -237,7 +237,7 @@ function AuthDialog({
           </Button>
         </form>
         <p className="auth-switch-copy">
-          {mode === "signup" ? "Already have an account?" : "New to Study Companion?"}{" "}
+          {mode === "signup" ? "Already have an account?" : "New to PrepNest?"}{" "}
           <button
             type="button"
             className="auth-switch-button"

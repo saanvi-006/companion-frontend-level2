@@ -1,6 +1,14 @@
-# Study Companion — Level 2 Frontend (Documents & RAG)
+# PrepNest — Level 2 Frontend (Intermediate · Documents & RAG)
 
 React and TanStack Start frontend for the [Study Companion](https://github.com/saanvi-006/study-companion) Level 2 FastAPI backend (document upload, chunking, vector search, multi-document chat, and verified citations).
+
+## PrepNest Repositories & Live Deployments
+
+| Tier | Level | Live App | Frontend Repo | Backend |
+| --- | --- | --- | --- | --- |
+| **Beginner** | Level 1 (Text only) | https://study-companion-level1.vercel.app/ | [pixel-perfect-build](https://github.com/saanvi-006/pixel-perfect-build) | [study-companion](https://github.com/saanvi-006/study-companion) (`level1/`) |
+| **Intermediate** | Level 2 (Documents & RAG) | https://study-companion-level2.vercel.app/ | [companion-frontend-level2](https://github.com/saanvi-006/companion-frontend-level2) | [study-companion](https://github.com/saanvi-006/study-companion) (`level2/`) |
+| **Advanced** | Level 3 (Production RAG & Voice) | https://study-companion-level3.vercel.app/ | [companion-frontend-level3](https://github.com/saanvi-006/companion-frontend-level3) | [study-companion](https://github.com/saanvi-006/study-companion) (`level3/`) |
 
 ## Features (Level 2)
 - Upload PDF, Word (`.docx`), Markdown (`.md`), and plain text (`.txt`) files (up to 10 MB) or paste notes directly
